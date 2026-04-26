@@ -4,7 +4,6 @@ from airflow.operators.python import PythonOperator
 import os
 import json
 import pickle
-from datetime import datetime
 
 import pandas as pd
 from sklearn.datasets import fetch_california_housing
@@ -112,8 +111,6 @@ default_args = {
 with DAG(
     dag_id="ml_training_pipeline",
     description="End-to-end ML pipeline using pandas and sklearn",
-    start_date=datetime(2024, 1, 1),
-    schedule_interval=None,
     catchup=False,
     default_args=default_args,
     tags=["ml", "pandas", "sklearn"],
