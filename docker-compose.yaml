@@ -75,6 +75,7 @@ x-airflow-common: &airflow-common
     - ${AIRFLOW_PROJ_DIR:-.}/config:/opt/airflow/config
     - ${AIRFLOW_PROJ_DIR:-.}/plugins:/opt/airflow/plugins
     - ${AIRFLOW_PROJ_DIR:-.}/data:/opt/airflow/data
+    - ${AIRFLOW_PROJ_DIR:-.}/spark:/opt/airflow/spark
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on: &airflow-common-depends-on
     postgres:
@@ -205,6 +206,33 @@ services:
     user: "0:0"
     volumes:
       - ${AIRFLOW_PROJ_DIR:-.}:/sources
+
+  spark-master:
+    container_name: spark-master
+    image: apache/spark:latest
+    ports:
+      - "4040:8080"
+      - "7077:7077"
+    command: >
+      /opt/spark/bin/spark-class 
+      org.apache.spark.deploy.master.Master
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080"]
+      interval: 5s
+      retries: 5
+
+  spark-worker:
+    container_name: spark-worker
+    image: apache/spark:latest
+    depends_on:
+      spark-master:
+        condition: service_healthy
+    ports:
+      - "7000:7000"
+    command: >
+      /opt/spark/bin/spark-class
+      org.apache.spark.deploy.worker.Worker
+      spark://spark-master:7077
 
 volumes:
   postgres-db-volume:
