@@ -14,6 +14,10 @@ def load_dataset():
     """
     Load dataset from sklearn and save as CSV.
     """
+    if os.path.exists(RAW_DATA_PATH):
+        print(f"Dataset already exists at {RAW_DATA_PATH}, skipping download.")
+        return
+
     dataset = fetch_california_housing(as_frame=True)
     df = dataset.frame  # type: ignore
 
