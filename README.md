@@ -1,89 +1,106 @@
-# ITMO DevOps Lab: Airflow ML Training Pipeline
+# ITMO DevOps Lab: Airflow + Spark ML Pipelines (Lab2)
 
-This repository contains a local Apache Airflow setup that orchestrates a complete machine learning workflow with `pandas` and `scikit-learn`.
+This repository contains the Lab2 version of the project. Compared with Lab1, it keeps the original Airflow ML pipeline and extends the stack with Apache Spark for distributed model training.
 
-The pipeline downloads the California Housing dataset, performs preprocessing, trains a linear regression model, evaluates model quality, and exports artifacts to a shared data directory.
+## Lab2 vs Lab1
 
-## What This Project Does
+Lab2 introduces the following changes on top of the Lab1 baseline:
 
-- Runs an end-to-end ML workflow as an Airflow DAG (`ml_training_pipeline`)
-- Uses Docker Compose to provide a reproducible local Airflow environment
-- Persists generated datasets, model files, and metrics under `data/`
+- Added Spark infrastructure (`spark-master`, `spark-worker`) to `docker-compose.yaml`.
+- Added a second DAG (`ml_pipeline_spark`) that runs a Spark job through `SparkSubmitOperator`.
+- Added Spark application code in `spark/data-analysis-spark.py`.
+- Added compatibility fixes for Spark-related dependencies and container image versions.
+- Added service health checks and volume mappings to improve startup reliability and data persistence.
 
-## Pipeline Overview
+## Architecture
 
-The DAG is defined in `dags/data-analysis.py` and executes these tasks in sequence:
+Services started by Docker Compose:
+
+- `airflow-webserver`
+- `airflow-scheduler`
+- `airflow-init`
+- `postgres`
+- `spark-master`
+- `spark-worker`
+
+Shared folders:
+
+- `dags/` mounted to `/opt/airflow/dags`
+- `spark/` mounted to `/opt/airflow/spark`
+- `data/` mounted to `/opt/airflow/data`
+
+## Pipelines
+
+### 1. `ml_training_pipeline` (pandas + scikit-learn)
+
+Defined in `dags/data-analysis.py`.
+
+Task flow:
 
 1. `load_dataset`
-   Fetches California Housing data from `sklearn.datasets` and saves it to `data/raw.csv`.
-
 2. `clean_dataset`
-   Loads raw CSV data, fills missing values with column means, standardizes feature columns with `StandardScaler`, and writes the result to `data/cleaned.csv`.
-
 3. `train_model`
-   Trains a `LinearRegression` model on cleaned features and saves it as `data/model.pkl`.
-
 4. `evaluate_and_export`
-   Runs inference on the cleaned dataset, computes `MSE` and `R2`, and exports metrics to `data/metrics.json`.
 
-## Tech Stack
+Outputs:
 
-- Apache Airflow 2.7.1
-- Python 3.8+
-- pandas
-- scikit-learn
-- Docker + Docker Compose
-- PostgreSQL (Airflow metadata DB)
+- `data/raw.csv`
+- `data/cleaned.csv`
+- `data/model.pkl`
+- `data/metrics.json`
 
-## Repository Layout
+### 2. `ml_pipeline_spark` (Airflow + Spark)
 
-- `dags/` Airflow DAG definitions
-- `data/` Generated datasets and model artifacts
-- `utils/run.sh` Convenience script for exporting dependencies and launching services
-- `utils/install-airflow.sh` Helper script for local Airflow installation with constraints
-- `docker-compose.yaml` Airflow service orchestration
-- `Dockerfile` Custom Airflow image build instructions
+Defined in `dags/data-analysis-spark-loader.py`.
 
-## Quick Start (Docker Compose)
+Task flow:
 
-### 1. Build and initialize Airflow
+1. `load_dataset` (skips download if `data/raw.csv` already exists)
+2. `spark_ml_job` (submits `/opt/airflow/spark/data-analysis-spark.py`)
+
+Spark job output:
+
+- `data/spark-metrics.json`
+
+## Dependency and Version Notes
+
+Spark integration in this lab relies on compatible versions across multiple layers:
+
+- Docker Spark image: `apache/spark:3.5.0`
+- Python package: `pyspark==3.5.0`
+- Airflow provider: `apache-airflow-providers-apache-spark==4.1.1`
+
+In `Dockerfile`, dependencies are installed with:
+
+```bash
+pip3 install --no-cache-dir "apache-airflow==${AIRFLOW_VERSION}" -r requirements.txt
+```
+
+This keeps the Airflow package version aligned with the base image and avoids pip cache side effects during image rebuilds.
+
+## Quick Start
 
 ```bash
 docker compose build
 docker compose up airflow-init
-```
-
-### 2. Start services
-
-```bash
 docker compose up -d
 ```
 
-### 3. Open Airflow UI
+Airflow UI:
 
 - URL: `http://localhost:8080`
-- Default username: `airflow`
-- Default password: `airflow`
+- Username: `airflow`
+- Password: `airflow`
 
-### 4. Run the DAG
+## Repository Layout
 
-- Enable or trigger `ml_training_pipeline` from the UI
-- Wait for all four tasks to complete successfully
-
-### 5. Inspect outputs
-
-Generated artifacts are written to `data/`:
-
-- `raw.csv`
-- `cleaned.csv`
-- `model.pkl`
-- `metrics.json`
-
-## Notes
-
-- This setup is intended for local development and lab usage, not production.
-- The DAG uses `schedule_interval=None`, so runs are manual unless schedule settings are updated.
-- Airflow metadata is stored in PostgreSQL via a Docker volume (`postgres-db-volume`).
+- `dags/` Airflow DAGs
+- `spark/` Spark application code
+- `data/` generated data and model artifacts
+- `utils/run.sh` startup helper script
+- `Dockerfile` custom Airflow image
+- `docker-compose.yaml` local orchestration
+- `requirements.txt` runtime Python dependencies
 
 ## Stop Services
 

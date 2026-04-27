@@ -2,6 +2,35 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.0] - 2026-04-27
+
+### Added
+
+- Spark infrastructure in Docker Compose (`spark-master`, `spark-worker`) and Spark code directory mounting.
+- New DAG `ml_pipeline_spark` in `dags/data-analysis-spark-loader.py`.
+- Spark ML job implementation in `spark/data-analysis-spark.py`.
+- Dataset download guard in Spark loader DAG to skip redundant downloads when `raw.csv` already exists.
+
+### Changed
+
+- Project scope expanded from a single Airflow + pandas/scikit-learn pipeline to a dual pipeline setup (classic + Spark).
+- Runtime dependency set updated for Spark integration.
+
+### Fixed
+
+- Added `start_date` and `description` to DAG definitions to improve scheduler behavior and observability (`fac246e`).
+- Simplified Docker image provisioning by removing unnecessary system package (`libre2-dev`) (`e370a3d`).
+- Standardized the `Dockerfile` install command to `pip3 install --no-cache-dir "apache-airflow==${AIRFLOW_VERSION}" -r requirements.txt` (`e370a3d`).
+- Resolved Spark/provider compatibility issues by explicitly pinning `pyspark==3.5.0` and `apache-airflow-providers-apache-spark==4.1.1` (`09a4302`, `147a17f`, `5cd4b80`).
+- Added health check for `spark-worker` and improved data persistence via volume mapping (`12bda64`, `36bda98`).
+
+### Lessons Learned from Fix Commits
+
+- Version management must be treated as a compatibility matrix, not independent upgrades. Spark image version, `pyspark`, and Airflow Spark provider should be pinned together and changed in one focused fix path.
+- Keep fix commits small and scoped. Narrow commits (`one issue -> one fix`) made regression tracing much faster during Lab2 stabilization.
+- Be strict with variable names in build commands. A typo in the Airflow version placeholder (for example `${AIRFLOW_VE[DRSION}`) can break builds in non-obvious ways. Use the exact form `${AIRFLOW_VERSION}`.
+- Use `--no-cache-dir` in container pip installs for reproducible rebuilds and cleaner dependency troubleshooting, especially when validating dependency fixes repeatedly.
+
 ## [0.1.0] - 2026-04-26
 
 ### Added
