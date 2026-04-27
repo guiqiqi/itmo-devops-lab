@@ -1,9 +1,4 @@
-# For Airflow no reason to use the latest versions of dependencies, so we specify them explicitly.
-apache-airflow-providers-openlineage>=1.8.0
 proto-plus
-
-# For Spark, we need to use compatible versions of PySpark and scikit-learn.
 apache-airflow-providers-apache-spark
 pandas
-pyspark
 scikit-learn
