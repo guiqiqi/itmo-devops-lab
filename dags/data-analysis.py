@@ -1,15 +1,16 @@
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 
-import os
-import json
-import pickle
-
 import pandas as pd
 from sklearn.datasets import fetch_california_housing
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_squared_error, r2_score
+
+import os
+import json
+import pickle
+from datetime import datetime
 
 
 # Paths inside container
@@ -110,6 +111,7 @@ default_args = {
 
 with DAG(
     dag_id="ml_training_pipeline",
+    start_date=datetime(2024, 1, 1),
     description="End-to-end ML pipeline using pandas and sklearn",
     catchup=False,
     default_args=default_args,
