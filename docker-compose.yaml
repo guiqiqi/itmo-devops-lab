@@ -80,6 +80,8 @@ x-airflow-common: &airflow-common
   depends_on: &airflow-common-depends-on
     postgres:
       condition: service_healthy
+    spark-worker:
+      condition: service_healthy
 
 services:
   postgres:
@@ -229,10 +231,16 @@ services:
         condition: service_healthy
     ports:
       - "7000:7000"
+      - "8081:8081"
     command: >
       /opt/spark/bin/spark-class
       org.apache.spark.deploy.worker.Worker
       spark://spark-master:7077
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
 volumes:
   postgres-db-volume:
