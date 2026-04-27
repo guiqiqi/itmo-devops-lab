@@ -222,6 +222,8 @@ services:
       test: ["CMD", "curl", "-f", "http://localhost:8080"]
       interval: 5s
       retries: 5
+    volumes:
+      - ${AIRFLOW_PROJ_DIR:-.}/data:/opt/airflow/data
 
   spark-worker:
     container_name: spark-worker
@@ -241,6 +243,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
+    volumes:
+      - ${AIRFLOW_PROJ_DIR:-.}/data:/opt/airflow/data
 
 volumes:
   postgres-db-volume:
