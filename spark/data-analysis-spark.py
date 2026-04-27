@@ -1,6 +1,5 @@
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import col
-from sklearn.datasets import fetch_california_housing
 import json
 
 # =========================
@@ -14,11 +13,10 @@ spark = SparkSession.builder \
 # =========================
 # 2. Load dataset (sklearn)
 # =========================
-dataset = fetch_california_housing(as_frame=True)
-pdf = dataset.frame  # type: ignore
 
-# Convert to Spark DataFrame
-df = spark.createDataFrame(pdf)
+# Since Spark cannot connect to any TLS enabled registry, 
+# we will load the dataset using Airflow and just read it in Spark as a local file.
+df = spark.read.csv("/opt/airflow/data/raw.csv", header=True, inferSchema=True)
 
 # =========================
 # 3. Clean dataset
