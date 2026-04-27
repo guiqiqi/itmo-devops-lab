@@ -1,4 +1,4 @@
 proto-plus
-apache-airflow-providers-apache-spark
+apache-airflow-providers-apache-spark[pyspark]==3.0.0
 pandas
 scikit-learn
