@@ -39,7 +39,7 @@ jobs:
       - name: Build Docker image
         run: |
           echo "Building image..."
-          docker build -t .
+          docker build -t my-airflow-image .
           echo "Build complete"
 
   deploy:
