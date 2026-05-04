@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.3.0] - 2026-05-04
+
+### Added
+
+- CI/CD workflow for Lab3 in `.github/workflows/lab3-ci.yml` with staged jobs: `test -> build -> deploy` and an additional manual cleanup job `clear`.
+- Manual pipeline control via `workflow_dispatch` with `action` input (`deploy` or `clear`) to support explicit deploy and one-time environment cleanup.
+- Runner targeting for all jobs using `runs-on: [self-hosted, home]` so pipeline execution is pinned to the tagged self-hosted environment.
+
+### Changed
+
+- Deployment policy now follows branch-based rules: auto deploy is enabled only for `lab3`, `main`, and `development` branches; other branches are excluded from automatic deploy.
+- Build policy was tightened to skip automatic image builds for branches with `feature/` prefix while keeping build available for allowed branches and manual deploy runs.
+- Test policy was moved to an always-on gate (runs on every push) with synthetic checks for required project directories (`dags/`, `spark/`) to fail fast before build/deploy.
+
+### CI/CD Design Notes (Lab3)
+
+- Pipeline is split into clear gates to reduce risk: lightweight test first, then image build, then deployment.
+- Branch strategy is encoded in job-level conditions (`if`) so behavior is deterministic and visible in code rather than implicit in runner state.
+- Manual `clear` action is isolated from normal deploy flow to avoid accidental environment teardown during routine pushes.
+- Self-hosted runner + local Docker Compose deploy keeps Lab3 close to the target runtime and validates real service startup, not only YAML syntax.
+
 ## [0.2.0] - 2026-04-27
 
 ### Added
