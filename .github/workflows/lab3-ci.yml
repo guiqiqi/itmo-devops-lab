@@ -1,0 +1,71 @@
+name: Lab3 CI/CD
+
+on:
+  push:
+    branches:
+      - '**'
+
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Action"
+        required: true
+        default: deploy
+        type: choice
+        options:
+          - deploy
+          - clear
+
+jobs:
+  test:
+    runs-on: [self-hosted, home]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required directories
+        run: |
+          echo "Running tests..."
+          test -d dags || (echo "dags missing" && exit 1)
+          test -d spark || (echo "spark missing" && exit 1)
+          echo "Test passed"
+
+  build:
+    runs-on: [self-hosted, home]
+    needs: test
+    if: "!startsWith(github.ref_name, 'feature/')"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: |
+          echo "Building image..."
+          docker build -t my_airflow_image .
+          echo "Build complete"
+
+  deploy:
+    runs-on: [self-hosted, home]
+    needs: build
+    if: |
+      github.ref_name == 'lab3' ||
+      github.ref_name == 'main' ||
+      github.ref_name == 'development' ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.action == 'deploy')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy locally
+        run: |
+          echo "Deploying on self-hosted runner..."
+          docker-compose down || true
+          docker-compose up -d --build
+          echo "Deploy complete"
+
+  clear:
+    runs-on: [self-hosted, home]
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.action == 'clear'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cleanup
+        run: |
+          echo "Cleaning up..."
+          docker-compose down
+          docker system prune -f
+          echo "Cleanup done"
