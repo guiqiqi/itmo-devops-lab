@@ -31,23 +31,25 @@ jobs:
   build:
     runs-on: [self-hosted, home]
     needs: test
-    if: "!startsWith(github.ref_name, 'feature/')"
+    if: |
+      (github.event_name == 'push' && !startsWith(github.ref_name, 'feature/')) ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.action == 'deploy')
     steps:
       - uses: actions/checkout@v4
-
       - name: Build Docker image
         run: |
           echo "Building image..."
-          docker build -t my_airflow_image .
+          docker build -t .
           echo "Build complete"
 
   deploy:
     runs-on: [self-hosted, home]
     needs: build
     if: |
-      github.ref_name == 'lab3' ||
-      github.ref_name == 'main' ||
-      github.ref_name == 'development' ||
+      (github.event_name == 'push' &&
+        (github.ref_name == 'lab3' ||
+         github.ref_name == 'main' ||
+         github.ref_name == 'development')) ||
       (github.event_name == 'workflow_dispatch' && github.event.inputs.action == 'deploy')
     steps:
       - uses: actions/checkout@v4
